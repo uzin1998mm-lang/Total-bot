@@ -17,7 +17,8 @@ def save_db(db):
     with open(DATA_FILE, "w", encoding="utf-8") as f: json.dump(db, f, ensure_ascii=False)
 
 def bcall(m, p):
-    req = urllib.request.Request(f"https://telegram.org{BOT_TOKEN}/{m}", data=json.dumps(p).encode(), headers={"Content-Type": "application/json"})
+        req = urllib.request.Request("https://api." + f"telegram.org/bot{BOT_TOKEN}/{m}", data=json.dumps(p).encode(), headers={"Content-Type": "application/json"})
+
     try:
         with urllib.request.urlopen(req, timeout=10) as r: return json.loads(r.read().decode())
     except Exception as e: print("Err:", e, flush=True); return None
