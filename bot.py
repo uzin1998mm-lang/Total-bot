@@ -91,15 +91,16 @@ def expand_pattern(pat):
             if kind == "ပူးပါ": out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
             else: out += [f"{d}{i}" for i in range(10) if str(i) != d] + [f"{i}{d}" for i in range(10) if str(i) != d] + [f"{d}{d}"]
         return list(dict.fromkeys(out))
-    m_hb = re.match(r'^(\d+)[\s\.\-]*(ထိပ်|ပိတ်|ဘရိတ်|bk)$', pat, re.I)
+    m_hb = re.match(r'^([\d\.,/\-]+?)[\s\.\-]*(ထိပ်|ပိတ်|ဘရိတ်|bk)$', pat, re.I)
     if m_hb:
-        digs, kind = m_hb.group(1), m_hb.group(2).lower()
+        digs, kind = re.sub(r'[\.,/\-]', '', m_hb.group(1)), m_hb.group(2).lower()
         out = []
         for d in digs:
             if kind == "ထိပ်": out += [f"{d}{i}" for i in range(10)]
             elif kind == "ပိတ်": out += [f"{i}{d}" for i in range(10)]
             else: out += [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
+
     m_bk_pre = re.match(r'^(?:bk|ဘရိတ်)[\s\.\-]*(\d+)$', pat, re.I)
     if m_bk_pre:
         out = []
@@ -133,12 +134,11 @@ def num_traits(n):
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
-    txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bg)[\t \-\.]*', ' ', txt, flags=re.I).strip()
+    txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bg|mmမနက်|mmညနေ|မနက်|ညနေ)[\t \-\.]*', ' ', txt, flags=re.I).strip()
     txt = re.sub(r'\.{2,}', '.', txt)
+    txt = re.sub(r'(?<=\d)\.\s*\n\s*(?=\d)', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
-    lines = [l.strip() for l in txt.split('\n') if l.strip()]
-    items, pending_pats, breakdown = {}, [], []
 
     for line in lines:
         line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
