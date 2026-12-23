@@ -165,12 +165,7 @@ def parse_ledger(raw_text, force_r=False):
                     items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
                     if force_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
                 breakdown.append((line, sub_map)); continue
-            elif not amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
-                amt = int(toks[-1]); all_nums = pending_pats + toks[:-1]; pending_pats = []; sub_map = {}
-                for n in all_nums:
-                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
-                    if force_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
-                breakdown.append((line, sub_map)); continue
+            
             elif not amt_part and all(len(x) == 2 for x in toks):
                 pending_pats.extend(toks); continue
 
