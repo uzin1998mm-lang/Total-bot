@@ -59,7 +59,7 @@ def expand_pattern(pat):
     if not pat: return []
     m_kap = re.match(r'^(\d+)\s*[/\.\-\s]\s*(\d+)\s*ကပ်$', pat)
     if m_kap: return [f"{x}{y}" for x in m_kap.group(1) for y in m_kap.group(2)]
-    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေပူး|ခပ|ခွေ)$', pat)
+    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေပူး|ခပူး|ခွေ)$', pat)
     if m_khway:
         digs, kind = m_khway.group(1), m_khway.group(2)
         if kind == "ခွေ": return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
@@ -152,7 +152,8 @@ def parse_ledger(raw_text, force_r=False):
                 breakdown.append((line, {n: amt1, r: amt2}))
             continue
 
-        m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|(r|အာ)\s*)(\d+)$', line_clean, re.I)
+        m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|[\.\s]*(r|အာ)\s*)(\d+)$', line_clean, re.I)
+
         if not m_price:
             m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
         if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
