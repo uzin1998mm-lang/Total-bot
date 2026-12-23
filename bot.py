@@ -194,7 +194,8 @@ def parse_ledger(raw_text, force_r=False):
             sub_map = {}
             for n in nums:
                 items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
-                if is_r and n[0] != n[1]: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+                if is_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+
             breakdown.append((line, sub_map)); continue
 
         if expand_pattern(line_clean): return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
