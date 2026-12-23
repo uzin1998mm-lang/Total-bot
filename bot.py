@@ -132,6 +132,7 @@ def num_traits(n):
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
+    txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bg)[\t \-\.]*', ' ', txt, flags=re.I).strip()
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
