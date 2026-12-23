@@ -196,7 +196,9 @@ def parse_ledger(raw_text, force_r=False):
             breakdown.append((line, sub_map)); continue
 
         if expand_pattern(line_clean): return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
+        if not re.search(r'\d', line_clean): continue
         return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
+
 
     if pending_pats: return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{' '.join(pending_pats)}`", show_detail
     return items, breakdown, None, show_detail
