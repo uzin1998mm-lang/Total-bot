@@ -157,7 +157,8 @@ def parse_ledger(raw_text, force_r=False):
                 breakdown.append((line, {n: amt1, r: amt2}))
             continue
 
-            m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|(r|အာ)\s*)(\d+)$', line_clean, re.I)
+            m_price = re.match(r'^(.+?)[\s=\.\-/]*(r|အာ)?[\s=\.\-/]*(\d+)$', line_clean, re.I)
+
 
         if not m_price:
             m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
