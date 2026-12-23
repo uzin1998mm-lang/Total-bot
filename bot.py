@@ -48,11 +48,16 @@ def get_special_set(token):
     if t in ("အပူး", "ပူး"): return ap
     if t == "စုံပူး": return ["00","22","44","66","88"]
     if t == "မပူး": return ["11","33","55","77","99"]
+    if t in ("စုံထိပ်", "စထိပ်"): return [f"{i}{j}" for i in "02468" for j in "0123456789"]
+    if t == "မထိပ်": return [f"{i}{j}" for i in "13579" for j in "0123456789"]
+    if t in ("စုံပိတ်", "စပိတ်"): return [f"{i}{j}" for i in "0123456789" for j in "02468"]
+    if t == "မပိတ်": return [f"{i}{j}" for i in "0123456789" for j in "13579"]
     if t in ("mm", "မမ"): return [f"{i}{j}" for i in "13579" for j in "13579"]
-    if t in ("ss", "စုံစုံ"): return [f"{i}{j}" for i in "02468" for j in "02468"]
+    if t in ("ss", "စုံစုံ", "စစ"): return [f"{i}{j}" for i in "02468" for j in "02468"]
     if t in ("ms", "မစုံ", "မစ"): return [f"{i}{j}" for i in "13579" for j in "02468"]
     if t in ("sm", "စုံမ", "စမ"): return [f"{i}{j}" for i in "02468" for j in "13579"]
     return []
+
 
 def expand_pattern(pat):
     pat = pat.strip()
