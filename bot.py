@@ -133,6 +133,7 @@ def num_traits(n):
     if d1 == d2: sp.append("အပူး")
     extra = f".{'.'.join(sp)}" if sp else ""
     return f"{bk}Bk.{bk}ဘရိတ်.{d1}ထိပ်.{d2}ပိတ်.{p1}{p2}{extra}"
+
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
@@ -161,7 +162,8 @@ def parse_ledger(raw_text, force_r=False):
         if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
             left, r_flag, amt = m_price.group(1).strip(), m_price.group(2), int(m_price.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
-                r_flag = "r"; left = re.sub(r'(?:r|အာ)$', '', left, flags=re.I).strip()
+                r_flag = "r"
+                left = re.sub(r'(?:r|အာ)$', '', left, flags=re.I).strip()
             parts = re.findall(r'\d+\s*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)\s*\d+|\d+/\d+\s*ကပ်|[^\s]+', left, re.I)
             nums = []
             if len(parts) > 1 and all(expand_pattern(p) for p in parts):
@@ -170,6 +172,60 @@ def parse_ledger(raw_text, force_r=False):
             else:
                 nums = expand_pattern(left)
             if not nums: return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
+            is_r = bool(r_flag) or force_r
+            sub_map = {}
+            for n in nums:
+                items[n] = items.get(n, 0) + amt
+                sub_map[n] = sub_map.get(n, 0) + amt
+                if is_r and n[0] != n[1]:
+                    r = rev_num(n)
+                    items[r] = items.get(r, 0) + amt
+                    sub_map[r] = sub_map.get(r, 0) + amt
+            breakdown.append((line, sub_map))
+            continue
+
+        m_pure = re.match(r'^([\d\s\.,/\-]+?)(?:[=\s]+(\d+))?$', line_clean)
+        if m_pure:
+            g_part, amt_part = m_pure.group(1).strip(), m_pure.group(2)
+            toks = re.findall(r'\d+', g_part)
+            if amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
+                amt = int(amt_part)
+                all_nums = pending_pats + toks[:-1]
+                pending_pats = []
+                sub_map = {}
+                for n in all_nums:
+                    items[n] = items.get(n, 0) + amt
+                    sub_map[n] = sub_map.get(n, 0) + amt
+                    if force_r and n[0] != n[1]:
+                        r = rev_num(n)
+                        items[r] = items.get(r, 0) + amt
+                        sub_map[r] = sub_map.get(r, 0) + amt
+                breakdown.append((line, sub_map))
+                continue
+            elif not amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks):
+                amt = int(toks[-1])
+                all_nums = pending_pats + toks[:-1]
+                pending_pats = []
+                sub_map = {}
+                for n in all_nums:
+                    items[n] = items.get(n, 0) + amt
+                    sub_map[n] = sub_map.get(n, 0) + amt
+                    if force_r and n[0] != n[1]:
+                        r = rev_num(n)
+                        items[r] = items.get(r, 0) + amt
+                        sub_map[r] = sub_map.get(r, 0) + amt
+                breakdown.append((line, sub_map))
+                continue
+            elif not amt_part and all(len(x) == 2 for x in toks):
+                pending_pats.extend(toks)
+                continue
+
+        if expand_pattern(line_clean): return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
+        return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
+
+    if pending_pats: return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{' '.join(pending_pats)}`", show_detail
+    return items, breakdown, None, show_detail
+
             is_r = bool(r_flag) or force_r
             sub_map = {}
             for n in nums:
