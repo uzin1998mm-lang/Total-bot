@@ -35,11 +35,18 @@ def rev_num(n): return n[1] + n[0]
 
 def get_special_set(token):
     t = token.strip().lower()
-    if t in ("n", "နက္ခတ်", "နက္ခ"): return ["07","70","18","81","24","42","35","53","69","96"]
-    if t in ("p", "ပါဝါ"): return ["05","50","16","61","27","72","38","83","49","94"]
+    nk = ["07","70","18","81","24","42","35","53","69","96"]
+    pw = ["05","50","16","61","27","72","38","83","49","94"]
+    ap = [f"{i}{i}" for i in range(10)]
+    if t in ("ပါနတ်ပူး", "ပါနက္ခတ်ပူး"): return list(dict.fromkeys(pw + nk + ap))
+    if t in ("ပါပူး", "ပါဝါပူး"): return list(dict.fromkeys(pw + ap))
+    if t in ("နတ်ပူး", "နက္ခတ်ပူး"): return list(dict.fromkeys(nk + ap))
+    if t in ("0ပါပူး", "0ပူးပါ"): return [f"0{i}" for i in range(10)] + [f"{i}0" for i in range(10)]
+    if t in ("n", "နက္ခတ်", "နက္ခ", "နတ်"): return nk
+    if t in ("p", "ပါဝါ", "0p", "0ပါ"): return pw
     if t in ("s", "ဆယ်ပြည့်"): return ["00","19","91","28","82","37","73","46","64","55"]
     if t in ("t", "ညီကို", "ညီအစ်ကို"): return ["01","10","12","21","23","32","34","43","45","54","56","65","67","76","78","87","89","98","90","09"]
-    if t in ("အပူး", "ပူး"): return [f"{i}{i}" for i in range(10)]
+    if t in ("အပူး", "ပူး"): return ap
     if t == "စုံပူး": return ["00","22","44","66","88"]
     if t == "မပူး": return ["11","33","55","77","99"]
     if t in ("mm", "မမ"): return [f"{i}{j}" for i in "13579" for j in "13579"]
@@ -47,6 +54,7 @@ def get_special_set(token):
     if t in ("ms", "မစုံ", "မစ"): return [f"{i}{j}" for i in "13579" for j in "02468"]
     if t in ("sm", "စုံမ", "စမ"): return [f"{i}{j}" for i in "02468" for j in "13579"]
     return []
+
 
 def expand_pattern(pat):
     pat = pat.strip()
@@ -101,7 +109,8 @@ def expand_pattern(pat):
         for d in m_bk_pre.group(1):
             out += [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
-    sp_tokens = re.findall(r'(?:မမ|စုံစုံ|မစုံ|စုံမ|မစ|စမ|နက္ခတ်|နက္ခ|ပါဝါ|ဆယ်ပြည့်|ညီကို|ညီအစ်ကို|အပူး|စုံပူး|မပူး|ပူး|mm|ss|ms|sm|n|p|s|t)', pat, re.I)
+    sp_tokens = re.findall(r'(?:ပါနတ်ပူး|ပါနက္ခတ်ပူး|ပါပူး|ပါဝါပူး|နတ်ပူး|နက္ခတ်ပူး|0ပါပူး|0ပူးပါ|မမ|စုံစုံ|မစုံ|စုံမ|မစ|စမ|နက္ခတ်|နက္ခ|နတ်|ပါဝါ|0ပါ|0p|ဆယ်ပြည့်|ညီကို|ညီအစ်ကို|အပူး|စုံပူး|မပူး|ပူး|mm|ss|ms|sm|n|p|s|t)', pat, re.I)
+
     if sp_tokens and "".join(sp_tokens).lower() == re.sub(r'\s+', '', pat).lower():
         out = []
         for tk in sp_tokens: out += get_special_set(tk)
