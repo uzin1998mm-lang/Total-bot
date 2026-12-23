@@ -111,11 +111,14 @@ def expand_pattern(pat):
         for d in re.sub(r'[\.,/\-]', '', m_bk_pre.group(1)):
             out += [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
-    sp_tokens = re.findall(r'(?:ပါနတ်ပူး|ပါနက္ခတ်ပူး|ပါပူး|ပါဝါပူး|နတ်ပူး|နက္ခတ်ပူး|0ပါပူး|0ပူးပါ|မမ|စုံစုံ|မစုံ|စုံမ|မစ|စမ|နက္ခတ်|နက္ခ|နတ်|ပါဝါ|0ပါ|0p|ဆယ်ပြည့်|ညီကို|ညီအစ်ကို|အပူး|စုံပူး|မပူး|ပူး|mm|ss|ms|sm|n|p|s|t)', pat, re.I)
+        
+    sp_tokens = re.findall(r'(?:ပါနတ်ပူး|ပါနက္ခတ်ပူး|ပါပူး|ပါဝါပူး|နတ်ပူး|နက္ခတ်ပူး|0ပါပူး|0ပူးပါ|စုံထိပ်|စထိပ်|မထိပ်|စုံပိတ်|စပိတ်|မပိတ်|မမ|စုံစုံ|စစ|မစုံ|စုံမ|မစ|စမ|နက္ခတ်|နက္ခ|နတ်|ပါဝါ|0ပါ|0p|ဆယ်ပြည့်|ညီကို|ညီအစ်ကို|အပူး|စုံပူး|မပူး|ပူး|mm|ss|ms|sm|n|p|s|t)', pat, re.I)
     if sp_tokens and "".join(sp_tokens).lower() == re.sub(r'[\s\.\-]+', '', pat).lower():
         out = []
         for tk in sp_tokens: out += get_special_set(tk)
         return list(dict.fromkeys(out))
+
+        
     if re.fullmatch(r'[\d\s\.,=/\-]+', pat):
         nums = re.findall(r'\d{2}', pat)
         if nums and len(re.sub(r'[\s\.,=/\-]', '', pat)) == len(nums) * 2: return nums
