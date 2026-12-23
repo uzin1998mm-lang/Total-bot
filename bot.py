@@ -139,6 +139,8 @@ def parse_ledger(raw_text, force_r=False):
     txt = re.sub(r'(?<=\d)\.\s*\n\s*(?=\d)', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
+    lines = [l.strip() for l in txt.split('\n') if l.strip()]
+    items, pending_pats, breakdown = {}, [], []
 
     for line in lines:
         line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
