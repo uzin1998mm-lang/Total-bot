@@ -3,7 +3,7 @@ from itertools import permutations
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 BOT_TOKEN = "9108402190:AAEVBMQmK1DxKoqD9m3ZsGDm1YKLloCWhQU"
-DATA_FILE = "ledger_pro_v6.json"
+DATA_FILE = "ledger_pro_v7.json"
 
 class KeepAlive(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -19,7 +19,7 @@ def save_db(db):
 def bcall(m, p):
     req = urllib.request.Request("https://api." + f"telegram.org/bot{BOT_TOKEN}/{m}", data=json.dumps(p).encode(), headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r: return json.loads(r.read().decode())
+        with urllib.request.urlopen(req, timeout=25) as r: return json.loads(r.read().decode())
     except Exception as e: print("Err:", e, flush=True); return None
 
 MM_DIGITS = str.maketrans("၀၁၂၃၄၅၆၇၈၉", "0123456789")
@@ -135,7 +135,6 @@ def parse_ledger(raw_text, force_r=False):
     txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bi|bg|mmမနက်|mmညနေ|မနက်|ညနေ)[\t \-\.]*', ' ', txt, flags=re.I).strip()
     txt = re.sub(r'(?:^|\n|\s)(?:b|br)(?:\s|\n|$)', '\n', txt, flags=re.I).strip()
     txt = re.sub(r'(?<=\d)\n(?=\d(?:\n|$))', '', txt)
-
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\d)\.[\t ]*\n[\t ]*(?=\d)', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
@@ -165,7 +164,6 @@ def parse_ledger(raw_text, force_r=False):
                     items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
                     if force_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
                 breakdown.append((line, sub_map)); continue
-            
             elif not amt_part and all(len(x) == 2 for x in toks):
                 pending_pats.extend(toks); continue
 
@@ -185,7 +183,6 @@ def parse_ledger(raw_text, force_r=False):
                 nums = expand_pattern(left)
             if pending_pats and all(len(x) == 2 for x in nums):
                 nums = pending_pats + nums; pending_pats = []
-
             if not nums: return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
             is_r = bool(r_flag) or force_r
             sub_map = {}
@@ -202,9 +199,9 @@ def parse_ledger(raw_text, force_r=False):
 
 async def run_bot():
     offset = 0
-    print("LEDGER PRO V6 Started...", flush=True)
+    print("LEDGER PRO V7 Started...", flush=True)
     while True:
-        res = await asyncio.to_thread(bcall, "getUpdates", {"offset": offset, "timeout": 20})
+        res = await asyncio.to_thread(bcall, "getUpdates", {"offset": offset, "timeout": 15})
         if res and res.get("ok"):
             for upd in res.get("result", []):
                 offset = upd["update_id"] + 1
