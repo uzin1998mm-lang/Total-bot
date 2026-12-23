@@ -188,6 +188,9 @@ def parse_ledger(raw_text, force_r=False):
                 nums = list(dict.fromkeys(nums))
             else:
                 nums = expand_pattern(left)
+            if pending_pats and all(len(x) == 2 for x in nums):
+                nums = pending_pats + nums; pending_pats = []
+
             if not nums: return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
             is_r = bool(r_flag) or force_r
             sub_map = {}
