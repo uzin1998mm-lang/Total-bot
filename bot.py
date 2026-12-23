@@ -133,7 +133,9 @@ def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
     txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bi|bg|mmမနက်|mmညနေ|မနက်|ညနေ)[\t \-\.]*', ' ', txt, flags=re.I).strip()
-    txt = re.sub(r'(?:^|\n|\s)b(?:\s|\n|$)', '\n', txt, flags=re.I).strip()
+    txt = re.sub(r'(?:^|\n|\s)(?:b|br)(?:\s|\n|$)', '\n', txt, flags=re.I).strip()
+    txt = re.sub(r'(?<=\d)\n(?=\d(?:\n|$))', '', txt)
+
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\d)\.[\t ]*\n[\t ]*(?=\d)', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
