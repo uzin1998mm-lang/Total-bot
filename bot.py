@@ -60,7 +60,8 @@ def expand_pattern(pat):
     if not pat: return []
     m_kap = re.match(r'^(\d+)\s*[/\.\-\s]\s*(\d+)\s*ကပ်$', pat)
     if m_kap: return [f"{x}{y}" for x in m_kap.group(1) for y in m_kap.group(2)]
-    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေ\s*ပူး|ခပူး|ခပ|ခွေ)$', pat)
+    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ)$', pat)
+
     if m_khway:
         digs, kind = m_khway.group(1), re.sub(r'\s+', '', m_khway.group(2))
         if kind == "ခွေ": return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
@@ -158,12 +159,12 @@ def parse_ledger(raw_text, force_r=False):
 
         m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|[\.\s]*(r|အာ)\s*)(\d+)$', line_clean, re.I)
         if not m_price:
-            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|ခွေ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
+            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
         if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
             left, r_flag, amt = m_price.group(1).strip(), m_price.group(2), int(m_price.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
                 r_flag = "r"; left = re.sub(r'[\.\s]*(?:r|အာ)$', '', left, flags=re.I).strip()
-            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
+            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
             nums = []
             if len(parts) > 1 and all(expand_pattern(p) for p in parts):
                 for p in parts: nums += expand_pattern(p)
