@@ -167,8 +167,7 @@ def parse_ledger(raw_text, force_r=False):
                 pending_pats.extend(toks); continue
 
         m_end = re.match(r'^(.+?)(?:[\s=\.\-/]*(r|အာ)[\s=\.\-/]*|[\s=\.\-/]+)(\d+)$', line_clean, re.I)
-        if not m_end:
-            m_end = re.match(r'^(.+?[^\d\s])(r|အာ)?(\d+)$', line_clean, re.I)
+        
         if m_end:
             left, r_flag, amt = m_end.group(1).strip(), m_end.group(2), int(m_end.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
