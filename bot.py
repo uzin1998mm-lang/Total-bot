@@ -144,7 +144,6 @@ def parse_ledger(raw_text, force_r=False):
     txt = re.sub(r'(?:^|\n|\s)(?:b|br)(?:\s|\n|$)', '\n', txt, flags=re.I).strip()
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\d)\.[\t ]*\n[\t ]*(?=\d)', '.', txt)
-    txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
     lines = [l.strip() for l in txt.split('\n') if l.strip()]
     items, pending_pats, breakdown = {}, [], []
