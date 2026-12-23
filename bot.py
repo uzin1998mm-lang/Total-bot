@@ -140,23 +140,32 @@ def num_traits(n):
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
-    txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bi|bg|mmမနက်|mmညနေ|မနက်|ညနေ)[\t \-\.]*', ' ', txt, flags=re.I).strip()
+        txt = re.sub(r'[\t \-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bi|bg|စင်|mmမနက်|mmညနေ|မနက်|ညနေ)[\t \-\.]*', ' ', txt, flags=re.I).strip()
     txt = re.sub(r'(?:^|\n|\s)(?:b|br)(?:\s|\n|$)', '\n', txt, flags=re.I).strip()
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\d)\.[\t ]*\n[\t ]*(?=\d)', '.', txt)
     txt = re.sub(r'(?<=[=\.\-/\d])\d\n\d(?=[=\.\-/\d])', lambda m: m.group(0).replace('\n', ''), txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
+    txt = re.sub(r'(r|အာ)\s*(\d+)\s*(?:r|အာ)\b', r'\1\2', txt, flags=re.I)
+    txt = re.sub(r'(?<=\d)\s+(?=(?:\d+[\-\.])*\d+=|mm\b|ss\b|ms\b|sm\b|မမ|စုံစုံ|မစုံ|စုံမ)', '\n', txt, flags=re.I)
     lines = [l.strip() for l in txt.split('\n') if l.strip()]
     items, pending_pats, breakdown = {}, [], []
 
     for line in lines:
         line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
-
+        if re.fullmatch(r'ok\s*\d*', line_clean, re.I): continue
         if re.fullmatch(r'[\d\s\.,/\-]+', line_clean) and not re.search(r'[=/\-]', line_clean):
+            toks_chk = re.findall(r'\d+', line_clean)
+            if len(toks_chk) >= 2 and all(len(x) == 2 for x in toks_chk[:-1]) and len(toks_chk[-1]) >= 3:
+                amt = int(toks_chk[-1]); all_nums = pending_pats + toks_chk[:-1]; pending_pats = []; sub_map = {}
+                for n in all_nums:
+                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
+                    if force_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+                breakdown.append((line, sub_map)); continue
             pending_pats.extend(re.findall(r'\d{2}', line_clean)); continue
 
-        line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
-        m_split = re.match(r'^(.+?)\s+(\d+)\s*(?:r|အာ)\s*(\d+)$', line_clean, re.I)
+        m_split = re.match(r'^(.+?)(?:[\s=\.\-/]+|(?<=[a-zA-Z\u1000-\u109F]))(\d+)\s*(?:r|အာ)\s*(\d+)$', line_clean, re.I)
+
         if m_split:
             pat_str, amt1, amt2 = m_split.group(1), int(m_split.group(2)), int(m_split.group(3))
             nums = expand_pattern(pat_str)
@@ -203,7 +212,10 @@ def parse_ledger(raw_text, force_r=False):
                 if is_r: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
             breakdown.append((line, sub_map)); continue
 
-        if expand_pattern(line_clean): return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
+                if expand_pattern(line_clean):
+        if re.fullmatch(r'(?:mm|ss|ms|sm|n|p|s|t)', line_clean, re.I): continue
+        return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
+
         if not re.search(r'\d', line_clean): continue
         return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
 
