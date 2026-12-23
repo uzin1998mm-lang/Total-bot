@@ -142,6 +142,8 @@ def parse_ledger(raw_text, force_r=False):
     items, pending_pats, breakdown = {}, [], []
 
     for line in lines:
+        line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
+
         if re.fullmatch(r'[\d\s\.,/\-]+', line_clean) and not re.search(r'[=/\-]', line_clean):
             pending_pats.extend(re.findall(r'\d{2}', line_clean)); continue
 
