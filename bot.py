@@ -143,6 +143,9 @@ def parse_ledger(raw_text, force_r=False):
 
     for line in lines:
         line_clean = re.sub(r'(ကျပ်|ks)\s*$', '', line, flags=re.I).strip()
+        if re.fullmatch(r'[\d\s\.,/\-]+', line_clean) and not re.search(r'[=/\-]', line_clean):
+            pending_pats.extend(re.findall(r'\d{2}', line_clean)); continue
+
         m_split = re.match(r'^(.+?)\s+(\d+)\s*(?:r|အာ)\s*(\d+)$', line_clean, re.I)
         if m_split:
             pat_str, amt1, amt2 = m_split.group(1), int(m_split.group(2)), int(m_split.group(3))
