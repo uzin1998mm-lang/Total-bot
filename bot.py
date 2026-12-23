@@ -2,8 +2,8 @@ import os, re, json, asyncio, threading, urllib.request
 from itertools import permutations
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-BOT_TOKEN = "9108402190:AAF9pBWBSFRGebaeMXboMvUoXGTlReEXkn0"
-DATA_FILE = "ledger_pro_v3.json"
+BOT_TOKEN = "9108402190:AAFPd7Mrt9PF5EnXuofTSBoH7Ro9yMw1NlI"
+DATA_FILE = "ledger_pro_v4.json"
 
 class KeepAlive(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -59,9 +59,9 @@ def expand_pattern(pat):
     if not pat: return []
     m_kap = re.match(r'^(\d+)\s*[/\.\-\s]\s*(\d+)\s*ကပ်$', pat)
     if m_kap: return [f"{x}{y}" for x in m_kap.group(1) for y in m_kap.group(2)]
-    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေပူး|ခပူး|ခွေ)$', pat)
+    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေ\s*ပူး|ခပူး|ခပ|ခွေ)$', pat)
     if m_khway:
-        digs, kind = m_khway.group(1), m_khway.group(2)
+        digs, kind = m_khway.group(1), re.sub(r'\s+', '', m_khway.group(2))
         if kind == "ခွေ": return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
         u = list(dict.fromkeys(digs))
         return [f"{a}{b}" for a in u for b in u]
@@ -132,9 +132,9 @@ def num_traits(n):
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
-    txt = re.sub(r'[\s\-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bin)[\s\-\.]*', ' ', txt, flags=re.I).strip()
-    txt = re.sub(r'(\d)\.\n(\d)', r'\1.\2', txt)
-    txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
+    txt = re.sub(r'[\s\-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bingo|bin|bg)[\s\-\.]*', ' ', txt, flags=re.I).strip()
+    txt = re.sub(r'(\d)[\.\s]*\n[\.\s]*(\d)', r'\1.\2', txt)
+    txt = re.sub(r'(r|အာ)\s*\n\s*(\d+)', r'\1 \2', txt, flags=re.I)
     lines = [l.strip() for l in txt.split('\n') if l.strip()]
     items, pending_pats, breakdown = {}, [], []
 
@@ -153,14 +153,13 @@ def parse_ledger(raw_text, force_r=False):
             continue
 
         m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|[\.\s]*(r|အာ)\s*)(\d+)$', line_clean, re.I)
-
         if not m_price:
-            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
+            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|ခွေ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
         if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
             left, r_flag, amt = m_price.group(1).strip(), m_price.group(2), int(m_price.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
-                r_flag = "r"; left = re.sub(r'(?:r|အာ)$', '', left, flags=re.I).strip()
-            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
+                r_flag = "r"; left = re.sub(r'[\.\s]*(?:r|အာ)$', '', left, flags=re.I).strip()
+            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
             nums = []
             if len(parts) > 1 and all(expand_pattern(p) for p in parts):
                 for p in parts: nums += expand_pattern(p)
@@ -208,7 +207,7 @@ def parse_ledger(raw_text, force_r=False):
 
 async def run_bot():
     offset = 0
-    print("LEDGER PRO V3 Started...", flush=True)
+    print("LEDGER PRO V4 Started...", flush=True)
     while True:
         res = await asyncio.to_thread(bcall, "getUpdates", {"offset": offset, "timeout": 20})
         if res and res.get("ok"):
@@ -279,5 +278,4 @@ async def run_bot():
         await asyncio.sleep(0.3)
 
 if __name__ == "__main__":
-    threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), KeepAlive).serve_forever(), daemon=True).start()
-    asyncio.run(run_bot())
+threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), KeepAlive).serve_forever(), daemon=True).start(); asyncio.run(run_bot())
