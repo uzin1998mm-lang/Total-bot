@@ -3,7 +3,7 @@ from itertools import permutations
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 BOT_TOKEN = "9108402190:AAFPd7Mrt9PF5EnXuofTSBoH7Ro9yMw1NlI"
-DATA_FILE = "ledger_pro_v2.json"
+DATA_FILE = "ledger_pro_v3.json"
 
 class KeepAlive(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -57,33 +57,33 @@ def get_special_set(token):
 def expand_pattern(pat):
     pat = pat.strip()
     if not pat: return []
-    m_kap = re.match(r'^(\d+)\s*/\s*(\d+)\s*ကပ်$', pat)
+    m_kap = re.match(r'^(\d+)\s*[/\.\-\s]\s*(\d+)\s*ကပ်$', pat)
     if m_kap: return [f"{x}{y}" for x in m_kap.group(1) for y in m_kap.group(2)]
-    m_khway = re.match(r'^(\d+)\s*(ခွေပူး|ခပ|ခွေ)$', pat)
+    m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေပူး|ခပ|ခွေ)$', pat)
     if m_khway:
         digs, kind = m_khway.group(1), m_khway.group(2)
         if kind == "ခွေ": return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
         u = list(dict.fromkeys(digs))
         return [f"{a}{b}" for a in u for b in u]
-    m_tnpp = re.match(r'^(\d+)\s*ထိပ်နောက်ပိတ်ပူး$', pat)
+    m_tnpp = re.match(r'^(\d+)[\s\.\-]*ထိပ်နောက်ပိတ်ပူး$', pat)
     if m_tnpp:
         out = []
         for d in m_tnpp.group(1):
             out += [f"{d}{i}" for i in range(10)] + [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)] + [f"{i}{d}" for i in range(10)]
         return list(dict.fromkeys(out + [f"{i}{i}" for i in range(10)]))
-    m_tn = re.match(r'^(\d+)\s*(ထိပ်နောက်|ထန)$', pat)
+    m_tn = re.match(r'^(\d+)[\s\.\-]*(ထိပ်နောက်|ထန)$', pat)
     if m_tn:
         out = []
         for d in m_tn.group(1):
             out += [f"{d}{i}" for i in range(10)] + [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
-    m_tp = re.match(r'^(\d+)\s*(ထိပ်ပိတ်|ထပ)$', pat)
+    m_tp = re.match(r'^(\d+)[\s\.\-]*(ထိပ်ပိတ်|ထပ)$', pat)
     if m_tp:
         out = []
         for d in m_tp.group(1):
             out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
         return list(dict.fromkeys(out))
-    m_pa = re.match(r'^(\d+)\s*(ပူးပါ|ပါ|ပတ်)$', pat)
+    m_pa = re.match(r'^(\d+)[\s\.\-]*(ပူးပါ|ပါ|ပတ်)$', pat)
     if m_pa:
         digs, kind = m_pa.group(1), m_pa.group(2)
         out = []
@@ -91,7 +91,7 @@ def expand_pattern(pat):
             if kind == "ပူးပါ": out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
             else: out += [f"{d}{i}" for i in range(10) if str(i) != d] + [f"{i}{d}" for i in range(10) if str(i) != d] + [f"{d}{d}"]
         return list(dict.fromkeys(out))
-    m_hb = re.match(r'^(\d+)\s*(ထိပ်|ပိတ်|ဘရိတ်|bk)$', pat, re.I)
+    m_hb = re.match(r'^(\d+)[\s\.\-]*(ထိပ်|ပိတ်|ဘရိတ်|bk)$', pat, re.I)
     if m_hb:
         digs, kind = m_hb.group(1), m_hb.group(2).lower()
         out = []
@@ -100,14 +100,14 @@ def expand_pattern(pat):
             elif kind == "ပိတ်": out += [f"{i}{d}" for i in range(10)]
             else: out += [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
-    m_bk_pre = re.match(r'^(?:bk|ဘရိတ်)\s*(\d+)$', pat, re.I)
+    m_bk_pre = re.match(r'^(?:bk|ဘရိတ်)[\s\.\-]*(\d+)$', pat, re.I)
     if m_bk_pre:
         out = []
         for d in m_bk_pre.group(1):
             out += [f"{i}{j}" for i in range(10) for j in range(10) if (i+j)%10 == int(d)]
         return list(dict.fromkeys(out))
     sp_tokens = re.findall(r'(?:ပါနတ်ပူး|ပါနက္ခတ်ပူး|ပါပူး|ပါဝါပူး|နတ်ပူး|နက္ခတ်ပူး|0ပါပူး|0ပူးပါ|မမ|စုံစုံ|မစုံ|စုံမ|မစ|စမ|နက္ခတ်|နက္ခ|နတ်|ပါဝါ|0ပါ|0p|ဆယ်ပြည့်|ညီကို|ညီအစ်ကို|အပူး|စုံပူး|မပူး|ပူး|mm|ss|ms|sm|n|p|s|t)', pat, re.I)
-    if sp_tokens and "".join(sp_tokens).lower() == re.sub(r'\s+', '', pat).lower():
+    if sp_tokens and "".join(sp_tokens).lower() == re.sub(r'[\s\.\-]+', '', pat).lower():
         out = []
         for tk in sp_tokens: out += get_special_set(tk)
         return list(dict.fromkeys(out))
@@ -132,8 +132,9 @@ def num_traits(n):
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
-    txt = re.sub(r'(ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bin)', '', txt, flags=re.I).strip()
+    txt = re.sub(r'[\s\-\.]*(?:ကွက်ပြ|စာရင်း|show|ဘင်ဂို|ဘင်|bin)[\s\-\.]*', ' ', txt, flags=re.I).strip()
     txt = re.sub(r'(\d)\.\n(\d)', r'\1.\2', txt)
+    txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     lines = [l.strip() for l in txt.split('\n') if l.strip()]
     items, pending_pats, breakdown = {}, [], []
 
@@ -153,12 +154,12 @@ def parse_ledger(raw_text, force_r=False):
 
         m_price = re.match(r'^(.+?)(?:[\s=\.\-/]+|(r|အာ)\s*)(\d+)$', line_clean, re.I)
         if not m_price:
-            m_price = re.match(r'^(\d+(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)\d+|\d+/\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
+            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
         if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
             left, r_flag, amt = m_price.group(1).strip(), m_price.group(2), int(m_price.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
                 r_flag = "r"; left = re.sub(r'(?:r|အာ)$', '', left, flags=re.I).strip()
-            parts = re.findall(r'\d+\s*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)\s*\d+|\d+/\d+\s*ကပ်|[^\s]+', left, re.I)
+            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေပူး|ခပ|ခွေ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
             nums = []
             if len(parts) > 1 and all(expand_pattern(p) for p in parts):
                 for p in parts: nums += expand_pattern(p)
@@ -206,7 +207,7 @@ def parse_ledger(raw_text, force_r=False):
 
 async def run_bot():
     offset = 0
-    print("LEDGER PRO + P Check Started...", flush=True)
+    print("LEDGER PRO V3 Started...", flush=True)
     while True:
         res = await asyncio.to_thread(bcall, "getUpdates", {"offset": offset, "timeout": 20})
         if res and res.get("ok"):
