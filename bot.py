@@ -2,7 +2,7 @@ import os, re, json, asyncio, threading, urllib.request
 from itertools import permutations
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-BOT_TOKEN = "9108402190:AAFPd7Mrt9PF5EnXuofTSBoH7Ro9yMw1NlI"
+BOT_TOKEN = "9108402190:AAH-t3LNTBVgdIcmV_q31JJ3XPfcrWP4HnU"
 DATA_FILE = "ledger_pro_v4.json"
 
 class KeepAlive(BaseHTTPRequestHandler):
