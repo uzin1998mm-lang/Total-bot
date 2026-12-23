@@ -25,6 +25,7 @@ def bcall(m, p):
 MM_DIGITS = str.maketrans("၀၁၂၃၄၅၆၇၈၉", "0123456789")
 
 def normalize_text(t):
+    t = t.replace("~", ".")
     t = t.translate(MM_DIGITS)
     t = re.sub(r'(?<![a-zA-Z])[oO](?=\d|bk|ထိပ်|ပိတ်|ဘရိတ်|ပတ်|ပါ|ထန|ထပ)', '0', t, flags=re.I)
     t = re.sub(r'(?<=\d)[oO](?![a-zA-Z])', '0', t, flags=re.I)
@@ -83,9 +84,10 @@ def expand_pattern(pat):
         for d in m_tp.group(1):
             out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
         return list(dict.fromkeys(out))
-    m_pa = re.match(r'^(\d+)[\s\.\-]*(ပူးပါ|ပါ|ပတ်)$', pat)
+    m_pa = re.match(r'^([\d/]+)[\s\.\-]*(ပူးပါ|ပါ|ပတ်)$', pat)
     if m_pa:
-        digs, kind = m_pa.group(1), m_pa.group(2)
+        digs, kind = m_pa.group(1).replace("/", ""), m_pa.group(2)
+
         out = []
         for d in digs:
             if kind == "ပူးပါ": out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
