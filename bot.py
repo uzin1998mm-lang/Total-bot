@@ -2,8 +2,8 @@ import os, re, json, asyncio, threading, urllib.request
 from itertools import permutations
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-BOT_TOKEN = "9108402190:AAH-t3LNTBVgdIcmV_q31JJ3XPfcrWP4HnU"
-DATA_FILE = "ledger_pro_v4.json"
+BOT_TOKEN = "9108402190:AAFPd7Mrt9PF5EnXuofTSBoH7Ro9yMw1NlI"
+DATA_FILE = "ledger_pro_v5.json"
 
 class KeepAlive(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -25,8 +25,7 @@ def bcall(m, p):
 MM_DIGITS = str.maketrans("၀၁၂၃၄၅၆၇၈၉", "0123456789")
 
 def normalize_text(t):
-    t = t.replace("~", ".")
-    t = t.translate(MM_DIGITS)
+    t = t.translate(MM_DIGITS).replace("~", ".")
     t = re.sub(r'(?<![a-zA-Z])[oO](?=\d|bk|ထိပ်|ပိတ်|ဘရိတ်|ပတ်|ပါ|ထန|ထပ)', '0', t, flags=re.I)
     t = re.sub(r'(?<=\d)[oO](?![a-zA-Z])', '0', t, flags=re.I)
     return t
@@ -61,10 +60,9 @@ def expand_pattern(pat):
     m_kap = re.match(r'^(\d+)\s*[/\.\-\s]\s*(\d+)\s*ကပ်$', pat)
     if m_kap: return [f"{x}{y}" for x in m_kap.group(1) for y in m_kap.group(2)]
     m_khway = re.match(r'^(\d+)[\s\.\-]*(ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ)$', pat)
-
     if m_khway:
         digs, kind = m_khway.group(1), re.sub(r'\s+', '', m_khway.group(2))
-        if kind == "ခွေ": return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
+        if kind in ("ခွေ", "အခွေ", "ခ"): return list(dict.fromkeys([f"{a}{b}" for a, b in permutations(digs, 2)]))
         u = list(dict.fromkeys(digs))
         return [f"{a}{b}" for a in u for b in u]
     m_tnpp = re.match(r'^(\d+)[\s\.\-]*ထိပ်နောက်ပိတ်ပူး$', pat)
@@ -88,7 +86,6 @@ def expand_pattern(pat):
     m_pa = re.match(r'^([\d/]+)[\s\.\-]*(ပူးပါ|ပါ|ပတ်)$', pat)
     if m_pa:
         digs, kind = m_pa.group(1).replace("/", ""), m_pa.group(2)
-
         out = []
         for d in digs:
             if kind == "ပူးပါ": out += [f"{d}{i}" for i in range(10)] + [f"{i}{d}" for i in range(10)]
@@ -132,6 +129,7 @@ def num_traits(n):
     if d1 == d2: sp.append("အပူး")
     extra = f".{'.'.join(sp)}" if sp else ""
     return f"{bk}Bk.{bk}ဘရိတ်.{d1}ထိပ်.{d2}ပိတ်.{p1}{p2}{extra}"
+
 def parse_ledger(raw_text, force_r=False):
     txt = normalize_text(raw_text)
     show_detail = bool(re.search(r'(ကွက်ပြ|စာရင်း|show)', txt, re.I))
@@ -139,7 +137,6 @@ def parse_ledger(raw_text, force_r=False):
     txt = re.sub(r'\.{2,}', '.', txt)
     txt = re.sub(r'(?<=\.\d)\n(?=\d\.)', '', txt)
     txt = re.sub(r'(r|အာ)[\t ]*\n[\t ]*(\d+)', r'\1 \2', txt, flags=re.I)
-
     lines = [l.strip() for l in txt.split('\n') if l.strip()]
     items, pending_pats, breakdown = {}, [], []
 
@@ -151,22 +148,39 @@ def parse_ledger(raw_text, force_r=False):
             nums = expand_pattern(pat_str)
             if not nums: return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
             for n in nums:
-                items[n] = items.get(n, 0) + amt1
-                r = rev_num(n)
-                items[r] = items.get(r, 0) + amt2
+                items[n] = items.get(n, 0) + amt1; r = rev_num(n); items[r] = items.get(r, 0) + amt2
                 breakdown.append((line, {n: amt1, r: amt2}))
             continue
 
-            m_price = re.match(r'^(.+?)[\s=\.\-/]*(r|အာ)?[\s=\.\-/]*(\d+)$', line_clean, re.I)
+        # ရိုးရိုး ဂဏန်း ၂ လုံးတွဲချည်းသက်သက် (ဥပမာ- 12.34.56=500 သို့မဟုတ် အပေါ်အောက်တွဲ)
+        m_pure = re.match(r'^([\d\s\.,/\-]+?)(?:[=\s]+(\d+))?$', line_clean)
+        if m_pure:
+            g_part, amt_part = m_pure.group(1).strip(), m_pure.group(2)
+            toks = re.findall(r'\d+', g_part)
+            if amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
+                amt = int(amt_part); all_nums = pending_pats + toks[:-1]; pending_pats = []; sub_map = {}
+                for n in all_nums:
+                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
+                    if force_r and n[0] != n[1]: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+                breakdown.append((line, sub_map)); continue
+            elif not amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
+                amt = int(toks[-1]); all_nums = pending_pats + toks[:-1]; pending_pats = []; sub_map = {}
+                for n in all_nums:
+                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
+                    if force_r and n[0] != n[1]: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+                breakdown.append((line, sub_map)); continue
+            elif not amt_part and all(len(x) == 2 for x in toks):
+                pending_pats.extend(toks); continue
 
-
-        if not m_price:
-            m_price = re.match(r'^(\d+(?:[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ))|(?:bk|ဘရိတ်)\d+|\d+[/\.\-]\d+ကပ်|[a-zA-Z\u1000-\u109F]+)(r|အာ)?(\d+)$', line_clean, re.I)
-        if m_price and not re.fullmatch(r'[\d\s\.,=/\-]+', line_clean):
-            left, r_flag, amt = m_price.group(1).strip(), m_price.group(2), int(m_price.group(3))
+        # အခြား ပုံစံအားလုံး (ကပ်၊ ခွေ၊ ခ၊ ပါ၊ ထိပ်၊ ပိတ်၊ ဘရိတ်၊ Special + R + ဈေးနှုန်း)
+        m_end = re.match(r'^(.+?)(?:[\s=\.\-/]*(r|အာ)[\s=\.\-/]*|[\s=\.\-/]+)(\d+)$', line_clean, re.I)
+        if not m_end:
+            m_end = re.match(r'^(.+?[^\d\s])(r|အာ)?(\d+)$', line_clean, re.I)
+        if m_end:
+            left, r_flag, amt = m_end.group(1).strip(), m_end.group(2), int(m_end.group(3))
             if re.search(r'(?:r|အာ)$', left, re.I):
-                r_flag = "r"; left = re.sub(r'[\.\s]*(?:r|အာ)$', '', left, flags=re.I).strip()
-            parts = re.findall(r'\d+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
+                r_flag = "r"; left = re.sub(r'[\s=\.\-/]*(?:r|အာ)$', '', left, flags=re.I).strip()
+            parts = re.findall(r'[\d/]+[\s\.\-]*(?:ထိပ်နောက်ပိတ်ပူး|ထိပ်နောက်|ထန|ထိပ်ပိတ်|ထပ|ပူးပါ|ပါ|ပတ်|ထိပ်|ပိတ်|ဘရိတ်|bk|ခွေ\s*ပူး|ခပူး|ခပ|အခွေ|ခွေ|ခ)|(?:bk|ဘရိတ်)[\s\.\-]*\d+|\d+[/\.\-]\d+[\s\.\-]*ကပ်|[^\s]+', left, re.I)
             nums = []
             if len(parts) > 1 and all(expand_pattern(p) for p in parts):
                 for p in parts: nums += expand_pattern(p)
@@ -178,34 +192,8 @@ def parse_ledger(raw_text, force_r=False):
             sub_map = {}
             for n in nums:
                 items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
-                if is_r and n[0] != n[1]:
-                    r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
-            breakdown.append((line, sub_map))
-            continue
-
-        m_pure = re.match(r'^([\d\s\.,/\-]+?)(?:[=\s]+(\d+))?$', line_clean)
-        if m_pure:
-            g_part, amt_part = m_pure.group(1).strip(), m_pure.group(2)
-            toks = re.findall(r'\d+', g_part)
-            if amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
-                amt = int(amt_part); all_nums = pending_pats + toks[:-1]; pending_pats = []; sub_map = {}
-                for n in all_nums:
-                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
-                    if force_r and n[0] != n[1]:
-                        r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
-                breakdown.append((line, sub_map))
-                continue
-            elif not amt_part and len(toks) >= 2 and all(len(x) == 2 for x in toks[:-1]):
-
-                amt = int(toks[-1]); all_nums = pending_pats + toks[:-1]; pending_pats = []; sub_map = {}
-                for n in all_nums:
-                    items[n] = items.get(n, 0) + amt; sub_map[n] = sub_map.get(n, 0) + amt
-                    if force_r and n[0] != n[1]:
-                        r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
-                breakdown.append((line, sub_map))
-                continue
-            elif not amt_part and all(len(x) == 2 for x in toks):
-                pending_pats.extend(toks); continue
+                if is_r and n[0] != n[1]: r = rev_num(n); items[r] = items.get(r, 0) + amt; sub_map[r] = sub_map.get(r, 0) + amt
+            breakdown.append((line, sub_map)); continue
 
         if expand_pattern(line_clean): return None, None, f"💰 ဈေးနှုန်းမပါ:\n`{line}`", show_detail
         return None, None, f"❌ နားမလည်သောစာကြောင်း:\n`{line}`", show_detail
@@ -215,7 +203,7 @@ def parse_ledger(raw_text, force_r=False):
 
 async def run_bot():
     offset = 0
-    print("LEDGER PRO V4 Started...", flush=True)
+    print("LEDGER PRO V5 Started...", flush=True)
     while True:
         res = await asyncio.to_thread(bcall, "getUpdates", {"offset": offset, "timeout": 20})
         if res and res.get("ok"):
