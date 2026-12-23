@@ -277,5 +277,4 @@ async def run_bot():
                     await asyncio.to_thread(bcall, "sendMessage", {"chat_id": cid, "reply_to_message_id": mid, "text": f"✅ ကျသင့်ငွေ: **{s_sum:,}** ({len(parsed)} ကွက်){det}\n💰 စုစုပေါင်း Total: **{cd['total']:,}**", "parse_mode": "Markdown"})
         await asyncio.sleep(0.3)
 
-if __name__ == "__main__":
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), KeepAlive).serve_forever(), daemon=True).start(); asyncio.run(run_bot())
